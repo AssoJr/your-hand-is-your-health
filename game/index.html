@@ -252,9 +252,20 @@ const BOSSES=[
  {name:'The Drowned King',face:'🧜',hp:80,dmg:7,trait:' undertow: you draw 1 fewer card each turn.'.trim()},
  {name:'Mirror Tyrant',face:'🪞',hp:80,dmg:7,trait:'Reflection: 1 card burned back per card you play.'},
  {name:'THE ASH COLLECTOR',face:'☠️',hp:90,dmg:8,trait:'Final Account: burns hand AND deck, +2 damage below half HP.'}];
-const BOSS_CARDS=[['Cinder Bite','burn'],['Tide Slap','burn'],['Thorn Lash','burn'],['Grave Chill','burn'],
- ['Static Fang','burn'],['Glass Cut','burn'],['Bone Snap','burn'],['Venom Spit','burn'],
- ['Ash Claw','burn'],['Drown Grip','burn'],['Mirror Shard','burn'],['Final Ledger','burn']];
+/* 12 bosses x 4 named attacks = 48 boss cards, face-up hand never repeats a name */
+const BOSS_CARDS=[
+ ['Cinder Bite','Spark Gnaw','Coal Snap','Kindle Kiss'],
+ ['Tide Slap','Riptide Pull','Salt Lash','Undertow Grip'],
+ ['Thorn Lash','Briar Hook','Nettle Sting','Root Snare'],
+ ['Grave Chill','Coffin Knock','Mourner’s Toll','Widow’s Draft'],
+ ['Static Fang','Thunder Bite','Arc Lash','Storm Nail'],
+ ['Glass Cut','Mirror Nick','Prism Edge','Shatter Kiss'],
+ ['Bone Snap','Rib Crack','Marrow Tax','Skull Knock'],
+ ['Venom Spit','Fang Debt','Widow’s Kiss','Acid Lace'],
+ ['Ash Claw','Pyre Rake','Cinder Toll','Furnace Bite'],
+ ['Drown Grip','Deep Pull','Bell Toll','Current Drag'],
+ ['Mirror Shard','Reflected Cut','Echo Fang','Tyrant’s Reply'],
+ ['Final Ledger','Ash Audit','Last Entry','Collector’s Hand']];
 const MODES=[
  {id:'campaign',label:'⚔️ CAMPAIGN',sub:'12 bosses, one deck, rewards between duels'},
  {id:'daily',label:'📅 DAILY',sub:'date-seeded 5-boss run, same for everyone today'},
@@ -295,7 +306,7 @@ function startDuel(s){
  return s;}
 function drawUpTo(s,n){while(s.hand.length<n&&s.deck.length)s.hand.push(s.deck.pop())}
 function bossDraw(s){s.boss.hand=[];s.boss.played=[];
- for(let i=0;i<4;i++)s.boss.hand.push({name:BOSS_CARDS[s.boss.idx][0],
+ for(let i=0;i<4;i++)s.boss.hand.push({name:BOSS_CARDS[s.boss.idx][(i+s.turn)%4],
   value:Math.max(1,Math.round(s.boss.dmg/2*(0.8+0.2*((i+s.turn)%3))))});}
 function intent(s){ /* boss plays its 2 biggest cards */
  const sorted=s.boss.hand.map((c,i)=>i).sort((a,b)=>s.boss.hand[b].value-s.boss.hand[a].value);
@@ -497,7 +508,7 @@ function buildStatic(){
  $('modeBtns').innerHTML=MODES.map(m=>
   `<button class="modeBtn" data-mode="${m.id}">${m.label}<small>${m.sub}</small></button>`).join('');
  document.querySelectorAll('#modeBtns .modeBtn').forEach(b=>b.onclick=()=>startMode(b.dataset.mode));
- const fanIds=[11,23,47,59,83]; /* one marquee card per five houses */
+ const fanIds=[7,16,47,50,81]; /* five houses, five tiers: costs 3/2/4/1/3, powers 13/9/20/6/13 */
  $('titleFan').innerHTML=fanIds.map(id=>cardHTML(CARDS[id],null)).join('');
  $('galleryGrid').innerHTML=CARDS.map(c=>cardHTML(c,null)).join('');
  $('ladderList').innerHTML=BOSSES.map((b,i)=>
