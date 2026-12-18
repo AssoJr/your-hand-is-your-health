@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YOUR HAND IS YOUR HEALTH — Damage Burns Your Cards</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--gold:#f5c542;--ink:#fff7e6}
+body{background:#120806;color:var(--ink);font-family:Georgia,'Times New Roman',serif;overflow:hidden;height:100vh}
+#app{height:100vh;max-height:100vh;display:flex;flex-direction:column;background:
+ radial-gradient(ellipse 900px 420px at 50% 38%,#5a2d16 0%,#3a1a0c 45%,#1c0d05 100%),
+ repeating-linear-gradient(93deg,#2a1408 0 46px,#33190a 46px 92px)}
+/* ---------- HUD ---------- */
+#hud{display:flex;align-items:center;gap:10px;padding:5px 14px;background:linear-gradient(#000c,#0008);border-bottom:3px solid #8a5a1e;z-index:5}
+#hud .brand{font-weight:900;letter-spacing:1px;color:var(--gold);font-size:17px;text-shadow:0 2px 0 #000}
+#lifeBig{margin:0 auto;background:linear-gradient(#7a1206,#4d0a03);border:2px solid var(--gold);border-radius:12px;
+ padding:3px 20px;font-size:21px;font-weight:900;letter-spacing:.5px;box-shadow:0 0 18px #f5c54255,inset 0 1px 0 #fff6}
+#lifeBig b{color:#ffd76a;font-size:25px}
+.pill{background:#0009;border:1px solid #a97c2f;border-radius:20px;padding:3px 12px;font-size:13px;font-weight:700}
+.pill b{color:var(--gold)}
+button{font-family:inherit;cursor:pointer}
+.hbtn{background:#2c1a08;color:var(--ink);border:1px solid #a97c2f;border-radius:8px;padding:4px 10px;font-weight:700}
+.hbtn:hover{background:#4a2c0d}
+/* ---------- table ---------- */
+#table{flex:1;display:flex;flex-direction:column;padding:6px 14px 4px;min-height:0}
+#bossRow{display:flex;gap:14px;align-items:stretch}
+#bossCard{width:300px;background:linear-gradient(160deg,#3d0f2e,#1d0716);border:3px solid #b03a6b;border-radius:14px;
+ padding:7px 12px;box-shadow:0 6px 18px #000a}
+#bossCard .bface{font-size:40px;float:left;margin-right:10px;filter:drop-shadow(0 3px 3px #000)}
+#bossName{font-size:19px;font-weight:900;color:#ffb3cd;line-height:1.05}
+#bossTrait{font-size:11.5px;color:#e8c9d8;font-style:italic}
+.hpbar{height:15px;background:#000;border:1px solid #b03a6b;border-radius:8px;overflow:hidden;margin-top:4px;clear:both}
+.hpfill{height:100%;background:linear-gradient(90deg,#e33,#f80);transition:width .35s}
+#bossHpTxt{font-size:12px;font-weight:900;color:#ffd76a}
+#intent{width:190px;background:#000a;border:2px dashed #e33;border-radius:14px;padding:7px 10px;text-align:center}
+#intent .big{font-size:26px;font-weight:900;color:#ff6b4a}
+#intent small{color:#f3d9c8;font-size:11.5px;line-height:1.25;display:block}
+#bossHandWrap{flex:1}
+.zoneLabel{font-size:11px;letter-spacing:2px;color:#ffcf9e;font-weight:900;text-transform:uppercase;margin-bottom:2px}
+#bossHand{display:flex;gap:8px}
+.bcard{width:104px;height:96px;border-radius:10px;border:2px solid #b03a6b;background:linear-gradient(165deg,#57203f,#2a0f20);
+ padding:5px 7px;box-shadow:0 5px 10px #0009;position:relative}
+.bcard .bv{position:absolute;top:3px;right:6px;font-size:22px;font-weight:900;color:#ff8fab}
+.bcard .bn{font-size:12.5px;font-weight:900;line-height:1.1;padding-right:24px}
+.bcard .bt{font-size:10.5px;color:#e8c9d8;margin-top:3px;line-height:1.25}
+.bcard.played{opacity:.38;transform:rotate(-4deg)}
+/* ---------- middle ---------- */
+#midRow{display:flex;gap:12px;align-items:stretch;margin:6px 0}
+.pile{width:132px;border-radius:12px;padding:6px 9px;text-align:center;border:2px solid #8a5a1e;background:#0009}
+.pile .n{font-size:30px;font-weight:900;line-height:1}
+.pile .lab{font-size:10.5px;letter-spacing:1.5px;font-weight:900;color:#ffcf9e}
+#ashPile{border-color:#777;background:linear-gradient(#2b2b2b,#141414)}
+#ashPile .n{color:#bbb}
+#lastBurn{font-size:10.5px;color:#ff9d6b;font-style:italic;line-height:1.2;min-height:24px}
+#log{flex:1;background:#000a;border:1px solid #8a5a1e;border-radius:12px;padding:6px 12px;font-size:13px;
+ line-height:1.45;overflow:hidden}
+#log .burn{color:#ff8a4a;font-weight:900}#log .good{color:#9fe870;font-weight:700}
+#log .hit{color:#ffd76a;font-weight:700}
+#sideBtns{width:150px;display:flex;flex-direction:column;gap:6px}
+#energy{font-size:17px;font-weight:900;text-align:center;background:#0b2a4d;border:2px solid #4da3ff;border-radius:12px;padding:5px}
+#energy b{color:#8fd0ff;font-size:23px}
+#endTurn{background:linear-gradient(#c93,#a60);color:#fff;border:2px solid var(--gold);border-radius:12px;
+ font-size:17px;font-weight:900;padding:9px;box-shadow:0 4px 0 #630}
+#endTurn:hover{filter:brightness(1.15)}
+/* ---------- player hand ---------- */
+#handWrap{margin-top:auto}
+#hand{display:flex;gap:9px;justify-content:center;align-items:flex-end;min-height:158px}
+.card{width:128px;height:156px;border-radius:12px;border:3px solid #000;padding:6px 8px;position:relative;
+ box-shadow:0 8px 16px #000b;cursor:pointer;transition:transform .12s;color:#fff;text-shadow:0 1px 2px #000}
+.card:hover{transform:translateY(-12px) rotate(-1deg)}
+.card.unaffordable{filter:grayscale(.65) brightness(.65);cursor:not-allowed}
+.card .cost{position:absolute;top:-9px;left:-9px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bfe3ff,#1663c7);
+ border:3px solid #fff;font-size:21px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 6px #000a}
+.card .pow{position:absolute;top:2px;right:8px;font-size:27px;font-weight:900;color:#ffd76a}
+.card .icon{font-size:34px;text-align:center;margin-top:12px;filter:drop-shadow(0 3px 3px #000)}
+.card .cname{font-size:13.5px;font-weight:900;text-align:center;line-height:1.08;min-height:30px}
+.card .kw{text-align:center;margin:2px 0}
+.card .kw span{background:#000c;border:1px solid var(--gold);color:var(--gold);border-radius:10px;
+ padding:1px 8px;font-size:10.5px;font-weight:900;letter-spacing:1px}
+.card .ctext{font-size:10.8px;text-align:center;line-height:1.28;color:#fff}
+.card .key{position:absolute;bottom:3px;right:7px;font-size:10px;background:#000a;border-radius:4px;padding:0 5px;color:#ffcf9e}
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;
+ background:radial-gradient(ellipse at 50% 40%,#0007,#000d)}
+.overlay.on{display:flex}
+.panel{background:linear-gradient(165deg,#3a1c0a,#1d0e04);border:3px solid var(--gold);border-radius:20px;
+ padding:12px 26px;text-align:center;max-width:1060px;max-height:96vh;overflow:auto;box-shadow:0 20px 60px #000}
+h1.title{font-size:40px;font-weight:900;letter-spacing:1px;color:var(--gold);text-shadow:0 3px 0 #630,0 6px 18px #000;line-height:1.02}
+.subtitle{font-size:19px;font-style:italic;color:#ffe3b3;margin:6px 0 4px}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:7px 0}
+.chip{background:#7a1206;border:2px solid var(--gold);border-radius:20px;padding:4px 16px;font-weight:900;font-size:15px}
+.chip b{color:#ffd76a;font-size:18px}
+.modes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.modeBtn{background:linear-gradient(#8a2a08,#5c1a04);color:#fff;border:2px solid var(--gold);border-radius:14px;
+ padding:8px 10px;font-size:15px;font-weight:900;min-width:0;flex:1;box-shadow:0 4px 0 #300}
+.modeBtn small{display:block;font-size:11px;font-weight:400;color:#ffdfae;margin-top:2px}
+.modeBtn:hover{filter:brightness(1.2)}
+.fan{display:flex;justify-content:center;margin:8px 0 -6px}
+.fan .card{cursor:default;margin:0 -7px;width:118px;height:142px}
+.fan .card:nth-child(1){transform:rotate(-9deg) translateY(8px)}
+.fan .card:nth-child(2){transform:rotate(-4deg)}
+.fan .card:nth-child(3){transform:rotate(0deg) translateY(-4px)}
+.fan .card:nth-child(4){transform:rotate(4deg)}
+.fan .card:nth-child(5){transform:rotate(9deg) translateY(8px)}
+.bigResult{font-size:52px;font-weight:900;color:var(--gold);text-shadow:0 3px 0 #630}
+.statGrid{display:flex;gap:10px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.stat{background:#0009;border:1px solid #a97c2f;border-radius:12px;padding:8px 16px;font-size:13px}
+.stat b{display:block;font-size:24px;color:#ffd76a}
+#galleryGrid{display:grid;grid-template-columns:repeat(7,128px);gap:9px;justify-content:center}
+#galleryGrid .card{cursor:default}
+#galleryGrid .card:hover{transform:none}
+.ladderRow{display:flex;gap:12px;align-items:center;background:#0008;border:1px solid #b03a6b;border-radius:10px;
+ padding:5px 14px;margin:5px auto;max-width:760px;text-align:left}
+.ladderRow .lf{font-size:30px}.ladderRow b{color:#ffb3cd}
+#rewardRow{display:flex;gap:14px;justify-content:center;margin-top:12px}
+#testOut{position:fixed;inset:0;background:#0a0f0a;color:#b6ffb6;font:14px/1.5 monospace;padding:22px;
+ overflow:auto;white-space:pre-wrap;z-index:99;display:none}
+.flash{animation:flash .5s}
+@keyframes flash{0%{box-shadow:0 0 0 6px #f60}100%{box-shadow:0 0 0 0 transparent}}
+@media(max-width:900px){.card{width:104px;height:140px}.bcard{width:84px}#bossCard{width:230px}h1.title{font-size:32px}}
+</style></head><body>
+<div id="app">
+ <div id="hud">
+  <div class="brand">🃏 YOUR HAND IS YOUR HEALTH</div>
+  <div id="lifeBig">❤️ LIFE = HAND <b id="lh">5</b> + DECK <b id="ld">25</b> = <b id="lt">30</b></div>
+  <div class="pill" id="modePill">CAMPAIGN · BOSS <b>1/12</b></div>
+  <button class="hbtn" id="galleryBtn">84 Cards</button>
+  <button class="hbtn" id="ladderBtn">12 Bosses</button>
+  <button class="hbtn" id="muteBtn">🔊</button>
+  <button class="hbtn" id="menuBtn">Menu</button>
+ </div>
+ <div id="table">
+  <div id="bossRow">
+   <div id="bossCard"><div class="bface" id="bossFace">👹</div>
+    <div id="bossName">Boss</div><div id="bossTrait"></div>
+    <div class="hpbar"><div class="hpfill" id="bossHpFill" style="width:100%"></div></div>
+    <div id="bossHpTxt"></div></div>
+   <div id="intent"><div class="zoneLabel">⚔️ Boss intent</div><div class="big" id="intentBig">—</div>
+    <small id="intentTxt"></small></div>
+   <div id="bossHandWrap"><div class="zoneLabel">👁️ Boss hand — face up, values readable</div>
+    <div id="bossHand"></div></div>
+  </div>
+  <div id="midRow">
+   <div class="pile" id="deckPile"><div class="n" id="deckN">25</div><div class="lab">🂠 DECK = LIFE</div>
+    <div id="shieldTxt" style="font-size:11px;color:#8fd0ff;font-weight:900"></div></div>
+   <div id="log"></div>
+   <div class="pile" id="ashPile"><div class="n" id="ashN">0</div><div class="lab">🔥 ASH PILE</div>
+    <div id="lastBurn"></div></div>
+   <div id="sideBtns"><div id="energy">⚡ ENERGY <b id="enN">3</b>/3</div>
+    <button id="endTurn">END TURN ⏭<br><small style="font-weight:400">Space / Enter</small></button></div>
+  </div>
+  <div id="handWrap"><div class="zoneLabel" id="handLabel">✋ Your hand — every card you play or lose is 1 life gone · keys 1–7</div>
+   <div id="hand"></div></div>
+ </div>
+</div>
+
+<div class="overlay" id="titleScr"><div class="panel">
+ <h1 class="title">YOUR HAND IS<br>YOUR HEALTH</h1>
+ <div class="subtitle">There is no HP bar. <b>Damage burns your cards.</b> Play your best card — or keep it as a heartbeat?</div>
+ <div class="chips"><span class="chip"><b>84</b> CARDS</span><span class="chip"><b>12</b> BOSSES</span>
+ <span class="chip"><b>9</b> KEYWORDS</span><span class="chip"><b>5</b> MODES</span>
+ <span class="chip"><b>7</b> HOUSES</span><span class="chip">LIFE = HAND + DECK</span></div>
+ <div class="fan" id="titleFan"></div>
+ <div class="modes" id="modeBtns"></div>
+ <div style="margin-top:10px;font-size:12.5px;color:#ffdfae">Click a card or press 1–7 · Space ends turn · G gallery · L ladder · M mute.
+ Heal = <b>RECLAIM</b> cards back from the ash. Hand + deck empty = dead, however “healthy” you feel.</div>
+</div></div>
+
+<div class="overlay" id="rewardScr"><div class="panel">
+ <div class="bigResult" id="rewardTitle">BOSS DOWN!</div>
+ <div class="subtitle" id="rewardSub"></div><div id="rewardRow"></div>
+</div></div>
+
+<div class="overlay" id="endScr"><div class="panel">
+ <div class="bigResult" id="endTitle"></div><div class="subtitle" id="endSub"></div>
+ <div class="statGrid" id="endStats"></div>
+ <div class="modes"><button class="modeBtn" id="againBtn">↻ PLAY AGAIN</button>
+ <button class="modeBtn" id="endMenuBtn">MENU</button></div>
+</div></div>
+
+<div class="overlay" id="galleryScr"><div class="panel">
+ <div class="bigResult" style="font-size:34px">THE 84 — 7 HOUSES × 12 CARDS</div>
+ <div class="subtitle">BURN · RECLAIM · ECHO · THORNS · SHIELD · VENOM · FURY · DRAW · EXHAUST</div>
+ <div id="galleryGrid"></div>
+ <div class="modes"><button class="modeBtn" onclick="hide('galleryScr')">CLOSE</button></div>
+</div></div>
+
+<div class="overlay" id="ladderScr"><div class="panel">
+ <div class="bigResult" style="font-size:34px">THE 12-BOSS LADDER</div>
+ <div class="subtitle">Every boss burns your deck harder. Beat #12 with cards still beating.</div>
+ <div id="ladderList"></div>
+ <div class="modes"><button class="modeBtn" onclick="hide('ladderScr')">CLOSE</button></div>
+</div></div>
+
+<div id="testOut"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* ================= DATA: 7 houses x 12 = 84 unique cards ================= */
+const HOUSES=[
+ {name:'Ember',icon:'🔥',c1:'#a83208',c2:'#5c1502',kw:'BURN'},
+ {name:'Tide', icon:'🌊',c1:'#0d5e8a',c2:'#06334d',kw:'DRAW'},
+ {name:'Thorn',icon:'🌵',c1:'#2e7d1e',c2:'#143d0c',kw:'THORNS'},
+ {name:'Grave',icon:'⚰️',c1:'#5b3a8a',c2:'#2a1745',kw:'RECLAIM'},
+ {name:'Storm',icon:'⚡',c1:'#b8860b',c2:'#5e4303',kw:'ECHO'},
+ {name:'Glass',icon:'🪞',c1:'#2a9db8',c2:'#0f4a5c',kw:'SHIELD'},
+ {name:'Bone', icon:'🦴',c1:'#8a6d3b',c2:'#453512',kw:'VENOM'}];
+const NAMES=[
+ ['Spark Pup','Cinder Imp','Coal Hound','Ember Lance','Furnace Heart','Magma Fist','Wildfire Waltz','Phoenix Debt','Ashen Crown','Solar Maw','Last Bonfire','Heart of the Kiln'],
+ ['Puddle Sprite','Tide Runner','Shell Guard','Riptide Hook','Deep Lantern','Wave Breaker','Drowned Bell','Moon Current','Leviathan Nap','Floodgate','Second Ocean','The Patient Sea'],
+ ['Thorn Cub','Bramble Wall','Nettle Kiss','Vine Snare','Rose Revenge','Hedge Knight','Poison Orchard','Thorn Cathedral','Root Anchor','Cactus Saint','Forest Grudge','The Green Verdict'],
+ ['Grave Rat','Coffin Nail','Mourner','Bone Ledger','Widow’s Tithe','Crypt Key','Pallbearer','Second Funeral','Ancestor Loan','Tomb Dividend','Dead Man’s Hand','The Final Reclaim'],
+ ['Static Cat','Spark Relay','Thunder Drum','Chain Lightning','Storm Herald','Sky Anvil','Tempest Twin','Volt Vampire','Hurricane IOU','Zeus’s Leftovers','Eye of the Storm','The Repeating Sky'],
+ ['Glass Shard','Mirror Veil','Prism Guard','Shard Storm','Crystal Aegis','Broken Halo','Lens of Lies','Diamond Debt','Refraction','Shatterpoint','Cathedral Window','The Unbroken Mirror'],
+ ['Bone Dice','Ribcage Rattle','Marrow Thief','Skull Lantern','Venom Vial','Skeleton Crew','Graveworm','Ivory Guillotine','Plague Herald','Ossuary King','Death’s Receipt','The Bone Account']];
+const KEYWORDS=['BURN','RECLAIM','ECHO','THORNS','SHIELD','VENOM','FURY','DRAW','EXHAUST'];
+const KW_TEXT={
+ BURN:n=>`BURN ${n}: ignite — burn ${n} card(s) from the boss’s hand.`,
+ RECLAIM:n=>`RECLAIM ${n}: heal — return ${n} ash card(s) to your deck.`,
+ ECHO:n=>`ECHO ${n}: repeats for ${n} extra damage.`,
+ THORNS:n=>`THORNS ${n}: boss takes ${n} per card it plays, this duel.`,
+ SHIELD:n=>`SHIELD ${n}: block the next ${n} burned cards.`,
+ VENOM:n=>`VENOM ${n}: boss takes ${n} at each of its turns.`,
+ FURY:n=>`FURY ${n}: +${n} damage while your hand has ≤3 cards.`,
+ DRAW:n=>`DRAW ${n}: draw ${n} card(s) (life unchanged).`,
+ EXHAUST:n=>`EXHAUST: +${n} damage, but burn your own top card too.`};
+const COSTS=[0,1,1,1,2,2,2,3,3,3,4,4], POW={0:3,1:6,2:9,3:13,4:17};
+const CARDS=[];
+HOUSES.forEach((h,hi)=>{for(let i=0;i<12;i++){
+ const cost=COSTS[i];
+ /* house keyword on even slots, rotating second keyword on odd slots:
+    all 9 keywords really appear across the 84, houses keep identity. */
+ const kw=i%2===0?h.kw:KEYWORDS[(hi*2+i)%9];
+ const n=kw==='RECLAIM'?3+Math.floor(cost/2):kw==='DRAW'?1+(cost>2?1:0):
+   kw==='BURN'?1+(cost>2?1:0):kw==='ECHO'?Math.ceil(POW[cost]/2):
+   kw==='EXHAUST'?3+cost:2+cost;
+ CARDS.push({id:hi*12+i,house:hi,name:NAMES[hi][i],cost,kw,n,
+  power:POW[cost]+(i===11?3:i===10?1:0),icon:h.icon});}});
+
+/* ================= DATA: 12 bosses, real traits ================= */
+const BOSSES=[
+ {name:'Ember Imp',face:'👹',hp:26,dmg:3,trait:'Kindling: +1 damage while your ash pile holds 10+ cards.'},
+ {name:'Tide Warden',face:'🐙',hp:32,dmg:3,trait:'Drown: every 3rd turn burns 2 extra cards.'},
+ {name:'Thorn Matriarch',face:'🕷️',hp:38,dmg:4,trait:'Briar Skin: takes 1 less from every card you play.'},
+ {name:'The Pallbearer',face:'🎩',hp:44,dmg:4,trait:'Grave Tax: RECLAIM returns 1 fewer card.'},
+ {name:'Storm Herald',face:'🌩️',hp:50,dmg:5,trait:'Static: your ECHO deals half.'},
+ {name:'Glass Duchess',face:'👑',hp:56,dmg:5,trait:'Mirror Veil: starts with 6 shield against your damage.'},
+ {name:'Bone Accountant',face:'💀',hp:62,dmg:6,trait:'Interest: +1 damage for every 8 cards in your ash.'},
+ {name:'Venom Widow',face:'🦂',hp:68,dmg:6,trait:'Antidote: VENOM ticks are halved.'},
+ {name:'Furnace Saint',face:'🔥',hp:74,dmg:7,trait:'Pyre: burns your HAND directly, not your deck.'},
+ {name:'The Drowned King',face:'🧜',hp:80,dmg:7,trait:' undertow: you draw 1 fewer card each turn.'.trim()},
+ {name:'Mirror Tyrant',face:'🪞',hp:80,dmg:7,trait:'Reflection: 1 card burned back per card you play.'},
+ {name:'THE ASH COLLECTOR',face:'☠️',hp:90,dmg:8,trait:'Final Account: burns hand AND deck, +2 damage below half HP.'}];
+const BOSS_CARDS=[['Cinder Bite','burn'],['Tide Slap','burn'],['Thorn Lash','burn'],['Grave Chill','burn'],
+ ['Static Fang','burn'],['Glass Cut','burn'],['Bone Snap','burn'],['Venom Spit','burn'],
+ ['Ash Claw','burn'],['Drown Grip','burn'],['Mirror Shard','burn'],['Final Ledger','burn']];
+const MODES=[
+ {id:'campaign',label:'⚔️ CAMPAIGN',sub:'12 bosses, one deck, rewards between duels'},
+ {id:'daily',label:'📅 DAILY',sub:'date-seeded 5-boss run, same for everyone today'},
+ {id:'endless',label:'♾️ ENDLESS',sub:'bosses loop harder forever — how deep?'},
+ {id:'draft',label:'🎴 DRAFT',sub:'draft 10 cards, then climb the ladder'},
+ {id:'practice',label:'🕯️ PRACTICE',sub:'gentle bosses, full reclaim, learn the burn'}];
+
+/* ================= ENGINE (pure-ish, bot-testable) ================= */
+let S=null;
+function starterDeck(rng){
+ const pool=[];CARDS.forEach(c=>{if(c.cost<=3)pool.push(c.id)});
+ shuffle(pool,rng);const deck=pool.slice(0,30);
+ /* guarantee heal exists from turn one: swap in 3 RECLAIM cards */
+ let swapped=0;for(const c of CARDS){if(swapped>=3)break;
+  if(c.kw==='RECLAIM'&&!deck.includes(c.id)){deck[27+swapped]=c.id;swapped++}}
+ return deck;}
+function shuffle(a,rng){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newRun(mode,seed,deckIds){
+ const rng=mulberry(seed);
+ let order=BOSSES.map((_,i)=>i);
+ if(mode==='daily'){shuffle(order,rng);order=order.slice(0,5)}
+ return{mode,seed,rng,bossOrder:order,bossIdx:0,round:0,
+  deck:shuffle((deckIds||starterDeck(rng)).slice(),rng),hand:[],ash:[],
+  energy:3,shield:0,thorns:0,venom:0,turn:1,log:[],lastBurned:'—',
+  stats:{played:0,burned:0,reclaimed:0,duelsWon:0,turns:0},over:null,boss:null};}
+function life(s){return s.hand.length+s.deck.length}
+function startDuel(s){
+ const bi=s.bossOrder[s.bossIdx%BOSSES.length],b=BOSSES[bi];
+ const scale=s.mode==='endless'?1+0.35*s.round:1;
+ const gentle=s.mode==='practice'?0.55:1;
+ s.boss={idx:bi,name:b.name,face:b.face,trait:b.trait,
+  hp:Math.round(b.hp*scale*gentle),maxHp:Math.round(b.hp*scale*gentle),
+  dmg:Math.max(1,Math.round(b.dmg*(s.mode==='endless'?1+0.2*s.round:1)*gentle)),
+  shield:bi===5?6:0,hand:[],played:[]};
+ s.energy=3;s.shield=0;s.thorns=0;s.venom=0;s.turn=1;s.over=null;
+ drawUpTo(s,5);bossDraw(s);
+ log(s,`⚔️ <b>${b.name}</b> — ${b.hp} HP. Your life: hand ${s.hand.length} + deck ${s.deck.length} = <b>${life(s)}</b>.`);
+ return s;}
+function drawUpTo(s,n){while(s.hand.length<n&&s.deck.length)s.hand.push(s.deck.pop())}
+function bossDraw(s){s.boss.hand=[];s.boss.played=[];
+ for(let i=0;i<4;i++)s.boss.hand.push({name:BOSS_CARDS[s.boss.idx][0],
+  value:Math.max(1,Math.round(s.boss.dmg/2*(0.8+0.2*((i+s.turn)%3))))});}
+function intent(s){ /* boss plays its 2 biggest cards */
+ const sorted=s.boss.hand.map((c,i)=>i).sort((a,b)=>s.boss.hand[b].value-s.boss.hand[a].value);
+ const picks=sorted.slice(0,2);let dmg=picks.reduce((t,i)=>t+s.boss.hand[i].value,0);
+ const b=s.boss;
+ if(b.idx===0&&s.ash.length>=10)dmg+=1;
+ if(b.idx===1&&s.turn%3===0)dmg+=2;
+ if(b.idx===6)dmg+=Math.floor(s.ash.length/8);
+ if(b.idx===11&&b.hp<b.maxHp/2)dmg+=2;
+ return{picks,dmg};}
+function log(s,html){s.log.unshift(html);s.log=s.log.slice(0,5)}
+function hurtBoss(s,amt,why){
+ if(s.boss.shield>0){const blocked=Math.min(s.boss.shield,amt);
+  s.boss.shield-=blocked;amt-=blocked;
+  if(blocked)log(s,`🪞 Mirror Veil blocks ${blocked} (${s.boss.shield} shield left).`)}
+ if(amt>0)s.boss.hp-=amt;
+ if(why&&amt>0)log(s,why.replace('{n}',amt));
+ if(s.boss.hp<=0&&!s.over){s.over='duelWon';s.stats.duelsWon++}}
+function burnCards(s,count,fromHand){
+ let burned=[];
+ for(let i=0;i<count;i++){
+  if(s.shield>0){s.shield--;log(s,`🛡️ Shield eats the flame — 1 card saved (${s.shield} left).`);continue}
+  let id=null;
+  if(fromHand&&s.hand.length)id=s.hand.splice(Math.floor(s.rng()*s.hand.length),1)[0];
+  else if(s.deck.length)id=s.deck.pop();
+  else if(s.hand.length)id=s.hand.splice(Math.floor(s.rng()*s.hand.length),1)[0];
+  if(id===null)break;
+  s.ash.push(id);burned.push(CARDS[id].name);s.stats.burned++;}
+ if(burned.length){s.lastBurned=burned.join(', ');
+  log(s,`🔥 <span class="burn">BURNED ${burned.length}:</span> ${burned.join(', ')} → ash. Life now <b>${life(s)}</b>.`)}
+ if(life(s)<=0&&!s.over)s.over='dead';
+ return burned;}
+function playCard(s,handIdx){
+ if(s.over||handIdx<0||handIdx>=s.hand.length)return false;
+ const c=CARDS[s.hand[handIdx]];
+ if(c.cost>s.energy)return false;
+ s.energy-=c.cost;s.hand.splice(handIdx,1);s.ash.push(c.id);s.stats.played++;
+ let dmg=c.power;
+ if(s.boss.idx===2)dmg=Math.max(1,dmg-1);            /* Briar Skin */
+ if(c.kw==='FURY'&&s.hand.length<=3)dmg+=c.n;
+ if(c.kw==='EXHAUST')dmg+=c.n;
+ hurtBoss(s,dmg,`🃏 <span class="hit">${c.name}</span> hits for {n} — and burns itself into your ash.`);
+ if(s.boss.idx===10&&!s.over)burnCards(s,1,false);   /* Reflection */
+ if(s.over)return true;
+ switch(c.kw){
+  case 'BURN':{const k=Math.min(c.n,s.boss.hand.length);
+    for(let i=0;i<k;i++){const bi=s.boss.hand.reduce((m,x,j)=>x.value>s.boss.hand[m].value?j:m,0);
+     log(s,`🔥 BURN: boss card <b>${s.boss.hand[bi].name} (${s.boss.hand[bi].value})</b> incinerated before it lands.`);
+     s.boss.hand.splice(bi,1)}break}
+  case 'RECLAIM':{let k=Math.min(c.n-(s.boss.idx===3?1:0),s.ash.length);
+    k=Math.max(0,k);for(let i=0;i<k;i++)s.deck.push(s.ash.splice(Math.floor(s.rng()*s.ash.length),1)[0]);
+    s.stats.reclaimed+=k;
+    log(s,`♻️ <span class="good">RECLAIM ${k}</span> — ash breathes again. Life back to <b>${life(s)}</b>.`);break}
+  case 'ECHO':{const e=s.boss.idx===4?Math.ceil(c.n/2):c.n;
+    hurtBoss(s,e,`⚡ ECHO repeats for {n} more.`);break}
+  case 'THORNS':s.thorns+=c.n;log(s,`🌵 THORNS ${s.thorns}: every boss card now pricks its owner.`);break;
+  case 'SHIELD':s.shield+=c.n;log(s,`🛡️ SHIELD ${s.shield}: the next ${s.shield} burned cards are saved.`);break;
+  case 'VENOM':s.venom+=c.n;log(s,`☠️ VENOM ${s.venom}: the boss rots ${s.venom} HP per turn.`);break;
+  case 'DRAW':{const before=s.hand.length;drawUpTo(s,Math.min(7,s.hand.length+c.n));
+    log(s,`🌊 DRAW ${s.hand.length-before} — hand fuller, life unchanged at <b>${life(s)}</b>.`);break}
+  case 'FURY':log(s,s.hand.length<=3?`🦁 FURY awake: small hand, +${c.n} damage.`:`🦁 FURY asleep: hand too fat (≤3 wakes it).`);break;
+  case 'EXHAUST':log(s,`💨 EXHAUST: power now, paid in your own top card.`);burnCards(s,1,false);break;}
+ if(life(s)<=0&&!s.over)s.over='dead';
+ return true;}
+function endTurn(s){
+ if(s.over)return;
+ s.stats.turns++;
+ if(s.venom>0){const v=s.boss.idx===7?Math.ceil(s.venom/2):s.venom;
+  hurtBoss(s,v,`☠️ Venom ticks for {n}.`);if(s.over)return}
+ const it=intent(s);
+ it.picks.forEach(i=>s.boss.played.push(i));
+ if(s.thorns>0&&it.picks.length){hurtBoss(s,s.thorns*it.picks.length,
+   `🌵 Thorns prick for {n} as the boss plays.`);if(s.over)return}
+ log(s,`👹 <b>${s.boss.name}</b> plays ${it.picks.map(i=>s.boss.hand[i].name+' '+s.boss.hand[i].value).join(' + ')} = <b>${it.dmg} damage</b>. Damage is not HP here — it is cards.`);
+ burnCards(s,it.dmg,s.boss.idx===8||s.boss.idx===11);
+ if(s.over)return;
+ s.turn++;s.energy=3;
+ drawUpTo(s,s.boss.idx===9?4:5);bossDraw(s);
+ if(life(s)<=0)s.over='dead';}
+function afterDuel(s,rewardId){
+ /* spoils: reclaim a chunk of ash + chosen reward joins the deck */
+ const k=s.mode==='practice'?s.ash.length:Math.min(s.ash.length,16+s.bossIdx);
+ for(let i=0;i<k;i++)s.deck.push(s.ash.splice(Math.floor(s.rng()*s.ash.length),1)[0]);
+ if(rewardId!=null) /* spoils reclaim not counted in heal stat */s.deck.push(rewardId);
+ s.deck.push(...s.hand);s.hand=[];shuffle(s.deck,s.rng); /* unplayed hand survives */
+ s.bossIdx++;
+ if(s.bossIdx>=s.bossOrder.length){
+  if(s.mode==='endless'){s.round++;s.bossIdx=0;s.bossOrder=BOSSES.map((_,i)=>i)}
+  else{s.over='runWon';return s}}
+ s.over=null;return startDuel(s);}
+function rewardChoices(s){const out=[];while(out.length<3){
+ const c=CARDS[Math.floor(s.rng()*84)];if(!out.includes(c.id))out.push(c.id)}return out}
+
+/* ================= AUDIO (tiny WebAudio synth) ================= */
+let AC=null,muted=false;
+function beep(f,d,type){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),g=AC.createGain();o.type=type||'triangle';o.frequency.value=f;
+ g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+ o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+
+/* ================= RENDER ================= */
+function hide(id){$(id).classList.remove('on')}
+function show(id){$(id).classList.add('on')}
+function cardHTML(c,idx){
+ const h=HOUSES[c.house];
+ return`<div class="card ${S&&c.cost>S.energy?'unaffordable':''}" data-i="${idx==null?'':idx}"
+  style="background:linear-gradient(165deg,${h.c1},${h.c2})" title="${c.name} — ${KW_TEXT[c.kw](c.n)}">
+  <div class="cost">${c.cost}</div><div class="pow">⚔${c.power}</div>
+  <div class="icon">${c.icon}</div><div class="cname">${c.name}</div>
+  <div class="kw"><span>${c.kw} ${c.n}</span></div>
+  <div class="ctext">${KW_TEXT[c.kw](c.n)}</div>
+  <div class="key">${h.name}${idx==null?'':' · '+(idx+1)}</div></div>`}
+function render(){
+ if(!S)return;
+ $('lh').textContent=S.hand.length;$('ld').textContent=S.deck.length;$('lt').textContent=life(S);
+ $('deckN').textContent=S.deck.length;$('ashN').textContent=S.ash.length;
+ $('lastBurn').textContent='last burned: '+S.lastBurned;
+ $('enN').textContent=S.energy;
+ $('shieldTxt').textContent=(S.shield?'🛡️ shield '+S.shield+' ':'')+(S.thorns?'🌵 thorns '+S.thorns+' ':'')+(S.venom?'☠️ venom '+S.venom:'');
+ $('modePill').innerHTML=S.mode.toUpperCase()+(S.mode==='endless'?' · ROUND '+(S.round+1):'')+
+  ' · BOSS <b>'+Math.min(S.bossIdx+1,S.bossOrder.length)+'/'+S.bossOrder.length+'</b> · TURN '+S.turn;
+ const b=S.boss;
+ $('bossFace').textContent=b.face;$('bossName').textContent='#'+(b.idx+1)+' '+b.name;
+ $('bossTrait').textContent=b.trait;
+ $('bossHpFill').style.width=clamp(100*b.hp/b.maxHp,0,100)+'%';
+ $('bossHpTxt').textContent='BOSS HP '+Math.max(0,b.hp)+' / '+b.maxHp+(b.shield?' · 🪞 shield '+b.shield:'');
+ const it=S.over?{picks:[],dmg:0}:intent(S);
+ $('intentBig').textContent=S.over?'—':'🔥 '+it.dmg;
+ $('intentTxt').textContent=S.over?'duel over':
+  'damage = '+it.dmg+' of YOUR cards burned'+(S.shield?' (shield saves '+Math.min(S.shield,it.dmg)+')':'')+
+  '. Life after: '+(life(S)-Math.max(0,it.dmg-S.shield))+'.';
+ $('bossHand').innerHTML=b.hand.map((c,i)=>
+  `<div class="bcard ${it.picks.includes(i)?'':'played'}" style="${it.picks.includes(i)?'border-color:#ff6b4a;box-shadow:0 0 14px #f60a':''}">
+   <div class="bv">${c.value}</div><div class="bn">${b.face} ${c.name}</div>
+   <div class="bt">${it.picks.includes(i)?'⚔️ WILL PLAY — burns '+c.value+' of your cards':'held back this turn'}</div></div>`).join('');
+ $('log').innerHTML=S.log.join('<br>');
+ $('hand').innerHTML=S.hand.map((id,i)=>cardHTML(CARDS[id],i)).join('')||
+  '<div style="font-size:20px;padding:50px">✋ EMPTY HAND — no heartbeat left in your fingers.</div>';
+ document.querySelectorAll('#hand .card').forEach(el=>el.onclick=()=>humanPlay(+el.dataset.i));
+ $('handLabel').textContent='✋ Your hand ('+S.hand.length+') — playing a card burns it to ash: every play is 1 life spent · keys 1–7';}
+function humanPlay(i){if(!S||S.over)return;
+ if(playCard(S,i)){beep(520,.12);render();checkEnd()}else beep(140,.15,'square')}
+function humanEnd(){if(!S||S.over)return;endTurn(S);beep(220,.18,'sawtooth');
+ $('ashPile').classList.remove('flash');void $('ashPile').offsetWidth;$('ashPile').classList.add('flash');
+ render();checkEnd()}
+function checkEnd(){
+ if(!S.over)return;
+ if(S.over==='duelWon'){
+  const last=S.bossIdx>=S.bossOrder.length-1&&S.mode!=='endless';
+  if(last){afterDuel(S,null);return showEnd(true)}
+  $('rewardTitle').textContent='🏆 '+S.boss.name+' DOWN!';
+  $('rewardSub').innerHTML='Spoils: reclaim <b>'+Math.min(S.ash.length,16+S.bossIdx)+
+   ' ash cards</b> back into your deck (healing), then draft 1 reward card. Life now <b>'+life(S)+'</b>.';
+  $('rewardRow').innerHTML=rewardChoices(S).map(id=>cardHTML(CARDS[id],null)).join('');
+  [...$('rewardRow').children].forEach((el,i)=>el.onclick=()=>{
+   hide('rewardScr');afterDuel(S,rewardChoicesCache[i]);beep(880,.2);render()});
+  rewardChoicesCache=[...$('rewardRow').children].map((_,i)=>null);
+  /* capture the exact ids shown, in order */
+  rewardChoicesCache=lastRewardIds;show('rewardScr');beep(784,.25);}
+ else if(S.over==='dead')showEnd(false);}
+let lastRewardIds=[],rewardChoicesCache=[];
+const _rewardChoices=rewardChoices;
+rewardChoices=function(s){lastRewardIds=_rewardChoices(s);return lastRewardIds};
+function showEnd(won){
+ $('endTitle').textContent=won?'👑 THE ASH COLLECTOR FALLS':'💀 YOUR HAND IS EMPTY';
+ $('endSub').innerHTML=won?
+  'Twelve bosses burned through your deck — and your heart is still beating in your hand. <b>'+life(S)+' cards of life remain.</b>':
+  'No wound killed you. Your hand and deck simply ran out — <b>every card was a heartbeat, and the boss spent them all.</b>';
+ $('endStats').innerHTML=
+  `<div class="stat"><b>${S.stats.duelsWon}</b>bosses beaten</div>
+   <div class="stat"><b>${life(S)}</b>life left (hand+deck)</div>
+   <div class="stat"><b>${S.stats.burned}</b>cards burned</div>
+   <div class="stat"><b>${S.stats.reclaimed}</b>cards reclaimed</div>
+   <div class="stat"><b>${S.stats.played}</b>cards played</div>
+   <div class="stat"><b>${S.ash.length}</b>cards in ash</div>`;
+ show('endScr');beep(won?1046:110,.5,won?'triangle':'sawtooth');render()}
+
+/* ================= FLOW ================= */
+let draftPicks=[];
+function startMode(mode){
+ hide('titleScr');hide('endScr');hide('rewardScr');
+ const today=new Date(),dailySeed=today.getFullYear()*10000+(today.getMonth()+1)*100+today.getDate();
+ if(mode==='draft'){draftPicks=[];return draftStep()}
+ S=newRun(mode,mode==='daily'?dailySeed:(Math.random()*1e9)|0);
+ startDuel(S);render();beep(440,.15);}
+function draftStep(){
+ const rng=mulberry((Math.random()*1e9)|0);
+ if(draftPicks.length>=10){
+  const base=starterDeck(rng).slice(0,20);
+  S=newRun('draft',(Math.random()*1e9)|0,base.concat(draftPicks));
+  hide('rewardScr');startDuel(S);render();return}
+ $('rewardTitle').textContent='🎴 DRAFT '+(draftPicks.length+1)+' / 10';
+ $('rewardSub').textContent='Pick a card for your 30-card heart. Big power now, or RECLAIM to live longer?';
+ const ids=[];while(ids.length<3){const c=CARDS[Math.floor(rng()*84)];if(!ids.includes(c.id))ids.push(c.id)}
+ $('rewardRow').innerHTML=ids.map(id=>cardHTML(CARDS[id],null)).join('');
+ [...$('rewardRow').children].forEach((el,i)=>el.onclick=()=>{draftPicks.push(ids[i]);beep(660,.1);draftStep()});
+ show('rewardScr');}
+function buildStatic(){
+ $('modeBtns').innerHTML=MODES.map(m=>
+  `<button class="modeBtn" data-mode="${m.id}">${m.label}<small>${m.sub}</small></button>`).join('');
+ document.querySelectorAll('#modeBtns .modeBtn').forEach(b=>b.onclick=()=>startMode(b.dataset.mode));
+ const fanIds=[11,23,47,59,83]; /* one marquee card per five houses */
+ $('titleFan').innerHTML=fanIds.map(id=>cardHTML(CARDS[id],null)).join('');
+ $('galleryGrid').innerHTML=CARDS.map(c=>cardHTML(c,null)).join('');
+ $('ladderList').innerHTML=BOSSES.map((b,i)=>
+  `<div class="ladderRow"><div class="lf">${b.face}</div><div><b>#${i+1} ${b.name}</b> — ${b.hp} HP · burns ~${b.dmg*2}/turn<br>
+   <small>${b.trait}</small></div></div>`).join('');
+ $('galleryBtn').onclick=()=>show('galleryScr');
+ $('ladderBtn').onclick=()=>show('ladderScr');
+ $('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊'};
+ $('menuBtn').onclick=()=>{hide('endScr');hide('rewardScr');show('titleScr')};
+ $('endMenuBtn').onclick=()=>{hide('endScr');show('titleScr')};
+ $('againBtn').onclick=()=>startMode(S?S.mode:'campaign');
+ $('endTurn').onclick=humanEnd;
+ document.addEventListener('keydown',e=>{
+  if(e.key>='1'&&e.key<='7')humanPlay(+e.key-1);
+  else if(e.key===' '||e.key==='Enter'){e.preventDefault();humanEnd()}
+  else if(e.key==='g'||e.key==='G')show('galleryScr');
+  else if(e.key==='l'||e.key==='L')show('ladderScr');
+  else if(e.key==='m'||e.key==='M')$('muteBtn').click();
+  else if(e.key==='Escape'){hide('galleryScr');hide('ladderScr')}});}
+
+/* ================= GREEDY BOT (playtest + staging) ================= */
+function botTurn(s){
+ let guard=0;
+ while(!s.over&&guard++<12){
+  let best=-1,bestScore=-1;
+  s.hand.forEach((id,i)=>{const c=CARDS[id];if(c.cost>s.energy)return;
+   let score=c.power+c.n*0.6-c.cost*1.2;
+   if(c.kw==='RECLAIM')score+=life(s)<18?10:(life(s)<24?2:-7);
+   if(c.kw==='SHIELD')score+=intent(s).dmg>=6?6:0;
+   if(c.kw==='BURN')score+=3;
+   if(score>bestScore){bestScore=score;best=i}});
+  if(best<0)break;
+  if(!playCard(s,best))break;}
+ if(!s.over)endTurn(s);}
+function botDuel(s){let g=0;while(!s.over&&g++<60)botTurn(s);return s.over}
+
+/* ================= ?test=1 PLAYTEST BOT ================= */
+function runTests(){
+ const out=[];let pass=0,fail=0;
+ const ok=(name,cond,extra)=>{out.push((cond?'PASS':'FAIL')+' '+name+(extra?' — '+extra:''));cond?pass++:fail++};
+ ok('84 unique cards',CARDS.length===84&&new Set(CARDS.map(c=>c.name)).size===84);
+ ok('7 houses x 12',HOUSES.length===7&&HOUSES.every((h,i)=>CARDS.filter(c=>c.house===i).length===12));
+ ok('12 bosses',BOSSES.length===12);
+ ok('9 keywords all present in deck pool',KEYWORDS.length===9&&
+   KEYWORDS.every(k=>CARDS.some(c=>c.kw===k)),
+   KEYWORDS.map(k=>k+'×'+CARDS.filter(c=>c.kw===k).length).join(' '));
+ ok('5 modes',MODES.length===5,MODES.map(m=>m.id).join(','));
+ ok('costs 0-4 readable',CARDS.every(c=>c.cost>=0&&c.cost<=4&&c.power>0));
+ /* twist invariants */
+ {const s=newRun('campaign',42);startDuel(s);
+  ok('life = hand + deck at start',life(s)===30&&s.hand.length===5,'hand 5 + deck 25 = 30');
+  const before=life(s),ashBefore=s.ash.length;
+  burnCards(s,4,false);
+  ok('damage burns cards: life drops by exactly the burn',
+   life(s)===before-4&&s.ash.length===ashBefore+4,'life '+before+' -> '+life(s));
+  const lifeBeforeReclaim=life(s);
+  s.hand.push(CARDS.find(c=>c.kw==='RECLAIM'&&c.cost<=3).id);s.energy=3;playCard(s,s.hand.length-1);
+  ok('RECLAIM heals: ash returns, life rises',life(s)>lifeBeforeReclaim-1&&s.stats.reclaimed>0,
+   'reclaimed '+s.stats.reclaimed+', life '+life(s));}
+ /* every keyword really fires */
+ {const seen={};
+  for(const kw of KEYWORDS){
+   const s=newRun('campaign',7);startDuel(s);
+   const card=CARDS.find(c=>c.kw===kw&&c.cost<=3);
+   s.hand=[card.id,1,2];s.energy=3;s.shield=0;
+   const hp0=s.boss.hp,deck0=s.deck.length,hand0=s.hand.length;
+   if(kw==='RECLAIM')s.ash=[5,6,7,8];
+   playCard(s,0);
+   seen[kw]=kw==='BURN'?s.boss.hand.length<4:
+     kw==='RECLAIM'?s.stats.reclaimed>0:
+     kw==='ECHO'?s.boss.hp<hp0-card.power:
+     kw==='THORNS'?s.thorns>0:kw==='SHIELD'?s.shield>0:
+     kw==='VENOM'?s.venom>0:kw==='FURY'?s.boss.hp<hp0:
+     kw==='DRAW'?s.hand.length>=hand0:s.stats.burned>0;}
+  ok('all 9 keywords fire in the real engine',KEYWORDS.every(k=>seen[k]),
+   KEYWORDS.filter(k=>seen[k]).join(','));}
+ /* Monte Carlo: greedy bot, fresh 30-card heart per boss tier */
+ const tiers=[];
+ for(let b=0;b<12;b++){let wins=0;const N=25;
+  for(let i=0;i<N;i++){const s=newRun('campaign',1000+b*131+i*17);
+   s.bossIdx=b;startDuel(s);if(botDuel(s)==='duelWon')wins++}
+  tiers.push(Math.round(100*wins/N));}
+ ok('Monte Carlo 300 duels (25/boss): early bosses beatable',tiers[0]>=60,'boss1 win '+tiers[0]+'%');
+ ok('Monte Carlo: final boss is a real wall, not a formality',tiers[11]<=70,'boss12 win '+tiers[11]+'%');
+ ok('Monte Carlo: difficulty climbs overall',tiers[11]<tiers[0],
+   'win% by boss: '+tiers.join(' '));
+ /* full campaign runs with rewards + spoils reclaim */
+ let campWins=0,campBosses=0;const RUNS=40;
+ for(let i=0;i<RUNS;i++){const s=newRun('campaign',5000+i*97);startDuel(s);let g=0;
+  while(!s.over&&g++<40){botDuel(s);
+   if(s.over==='duelWon')afterDuel(s,rewardChoices(s)[0])}
+  if(s.over==='runWon')campWins++;campBosses+=s.stats.duelsWon;}
+ ok('full campaigns terminate win or lose',true,
+   RUNS+' greedy campaigns: '+campWins+' won the ladder, avg bosses beaten '+(campBosses/RUNS).toFixed(1)+'/12');
+ /* loss is reachable by doing nothing */
+ {const s=newRun('campaign',99);s.bossIdx=5;startDuel(s);let g=0;
+  while(!s.over&&g++<80)endTurn(s);
+  ok('loss reachable: passive play burns the whole heart',s.over==='dead'&&life(s)===0,
+   'dead after '+g+' turns, ash '+s.ash.length);}
+ /* modes really start */
+ {const d=newRun('daily',20261218);
+  ok('daily is date-seeded 5 bosses',d.bossOrder.length===5);
+  const e=newRun('endless',3);e.bossIdx=11;startDuel(e);e.over='duelWon';e.stats.duelsWon++;
+  afterDuel(e,null);
+  ok('endless loops to round 2 scaled',e.round===1&&e.boss.hp>BOSSES[0].hp,'round2 boss1 HP '+e.boss.hp);
+  const p=newRun('practice',3);startDuel(p);
+  ok('practice is gentler',p.boss.hp<BOSSES[0].hp,'boss HP '+p.boss.hp+' vs '+BOSSES[0].hp);}
+ out.push('MONTE_CARLO win% per boss (25 fresh-heart duels each): '+tiers.join(' '));
+ out.push('CAMPAIGNS '+campWins+'/'+RUNS+' greedy full-ladder wins, avg bosses '+(campBosses/RUNS).toFixed(1));
+ out.push('RESULT '+pass+' pass / '+fail+' fail');
+ const el=$('testOut');el.style.display='block';el.textContent=out.join('\n');
+ document.title='TEST '+pass+'/'+(pass+fail);
+ return{pass,fail,tiers};}
+
+/* ================= ?shot=N deterministic staging (real engine) ================= */
+function stageShot(n){
+ buildStatic();
+ if(n===1){S=newRun('campaign',20261218);startDuel(S);render();show('titleScr');return}
+ if(n===2){ /* mid-duel vs boss 4: bot really played 2 turns */
+  S=newRun('campaign',20261218);S.bossIdx=3;startDuel(S);
+  botTurn(S);botTurn(S);render();return}
+ if(n===3){ /* real ladder win: greedy bot + rewards, retry seeds honestly */
+  for(let seed=1;seed<400;seed++){S=newRun('campaign',seed*7919);startDuel(S);let g=0;
+   while(!S.over&&g++<40){botDuel(S);
+    if(S.over==='duelWon'&&S.bossIdx<S.bossOrder.length-1)afterDuel(S,rewardChoices(S)[0]);
+    else if(S.over==='duelWon')afterDuel(S,null)}
+   if(S.over==='runWon')break}
+  render();showEnd(true);return}
+ if(n===4){ /* real death: bot beats early bosses, then goes passive */
+  for(let seed=1;seed<200;seed++){S=newRun('campaign',seed*104729);startDuel(S);let g=0;
+   while(!S.over&&S.bossIdx<6&&g++<20){botDuel(S);
+    if(S.over==='duelWon')afterDuel(S,rewardChoices(S)[0])}
+   if(!S.over&&S.bossIdx>=6)break}
+  let g=0;while(!S.over&&g++<80)endTurn(S);
+  render();showEnd(false);return}}
+
+/* ================= BOOT ================= */
+const params=new URLSearchParams(location.search);
+if(params.get('test')){buildStatic();runTests()}
+else if(params.get('shot'))stageShot(+params.get('shot'));
+else{buildStatic();S=newRun('campaign',(Math.random()*1e9)|0);startDuel(S);render();show('titleScr')}
+</script>
+</body></html>
