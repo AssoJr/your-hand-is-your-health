@@ -17,8 +17,10 @@ dead, however healthy you feel.
 
 ## The twist changes every decision
 
-- The boss's hand is **face up** with readable values, and its intent is shown
-  before you commit: "damage = 6 of YOUR cards burned. Life after: 19." You
+- The boss's hand is **face up** with readable values — 12 bosses × 4 named
+  attacks = **48 boss cards**, never the same name twice in one hand — and
+  its intent is shown before you commit: "damage = 6 of YOUR cards burned.
+  Life after: 19." You
   plan around the exact burn — SHIELD it, BURN the boss's biggest card out of
   its hand, or race it down first.
 - **FURY** cards only wake up when your hand is small (≤3) — being nearly dead

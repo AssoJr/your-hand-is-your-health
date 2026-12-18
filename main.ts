@@ -2,7 +2,8 @@
 // `node main.ts` copies game/ and screenshots/ into /output (or
 // $MAKEFUN_OUTPUT_DIR) and writes dossier.json via vendor/makefun-game.ts.
 // Deterministic: same repository in, same bytes out, every run.
-// 84 cards, 12 bosses, 9 keywords, 5 modes — and damage burns your cards.
+// 84 cards, 12 bosses x 4 named attacks (48 boss cards), 9 keywords,
+// 5 modes — and damage burns your cards.
 import { cpSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
